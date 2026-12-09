@@ -1,0 +1,8 @@
+@page "{id:int}"
+@model CookApp.Web.Pages.Recipes.DeleteModel
+@{ ViewData["Title"] = "Удаление рецепта"; }
+
+<h1>Удаление рецепта</h1>
+<div class="alert alert-warning">Вы действительно хотите удалить рецепт <strong>@Model.Recipe.Name</strong>? Это действие нельзя отменить.</div>
+<dl class="row"><dt class="col-sm-3">Время приготовления</dt><dd class="col-sm-9">@Model.Recipe.TimeMinutes мин.</dd><dt class="col-sm-3">Ингредиентов</dt><dd class="col-sm-9">@Model.Recipe.RecipeIngredients.Count</dd></dl>
+<form method="post" class="d-flex gap-2"><button type="submit" class="btn btn-danger">Удалить рецепт</button><a asp-page="/Recipes/Details" asp-route-id="@Model.Recipe.Id" class="btn btn-outline-secondary">Отмена</a></form>

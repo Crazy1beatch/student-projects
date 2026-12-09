@@ -1,0 +1,82 @@
+﻿@page
+@model CookApp.Web.Pages.Recipes.MatchModel
+@{
+    ViewData["Title"] = "Подбор рецептов";
+}
+
+<div class="mb-4">
+    <h1 class="mb-1">Подбор рецептов</h1>
+    <p class="text-muted mb-0">Отметьте продукты, которые есть у вас. Соль, перец, вода и растительное масло учитываются автоматически.</p>
+</div>
+
+<form method="post" class="card shadow-sm mb-4">
+    <div class="card-body">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+        @if (Model.Ingredients.Count == 0)
+        {
+            <p class="text-muted mb-0">Каталог ингредиентов пока пуст.</p>
+        }
+        else
+        {
+            @if (!Model.Ingredients.Any(x => !x.IsBasic))
+            {
+                <div class="alert alert-info mb-0">В каталоге пока есть только базовые продукты. Обычные ингредиенты будут добавлены с демоданными на следующем этапе.</div>
+            }
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-2">
+                @foreach (var ingredient in Model.Ingredients.Where(x => !x.IsBasic))
+                {
+                    <div class="col">
+                        <label class="form-check border rounded p-2 ps-5 h-100">
+                            <input class="form-check-input" type="checkbox" name="SelectedIngredientIds" value="@ingredient.Id"
+                                   checked="@(Model.SelectedIngredientIds.Contains(ingredient.Id))" />
+                            <span class="form-check-label">@ingredient.Name <span class="text-muted small">(вес @ingredient.WeightScore)</span></span>
+                        </label>
+                    </div>
+                }
+            </div>
+            <p class="form-text mt-3 mb-0">Базовые продукты не нужно отмечать — они уже включены в ваш набор.</p>
+        }
+        <button type="submit" class="btn btn-primary mt-3" disabled="@(Model.Ingredients.Count == 0)">Подобрать рецепты</button>
+    </div>
+</form>
+
+@if (Model.Results is not null)
+{
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h4 mb-0">Результаты</h2>
+        <span class="badge bg-secondary">Найдено: @Model.Results.Count</span>
+    </div>
+    @if (Model.Results.Count == 0)
+    {
+        <div class="alert alert-info">Рецептов пока нет. Сначала добавьте рецепты в коллекцию.</div>
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-md-2 g-3">
+            @foreach (var result in Model.Results)
+            {
+                <div class="col">
+                    <article class="card h-100 shadow-sm">
+                        <div class="card-body d-flex flex-column">
+                            <div class="d-flex justify-content-between gap-2">
+                                <h3 class="h5">@result.Recipe.Name</h3>
+                                <span class="badge bg-success align-self-start">@result.Score.ToString("0.##")%</span>
+                            </div>
+                            <p class="text-muted small">@result.Recipe.Course · @result.Recipe.Type · @result.Recipe.TimeMinutes мин.</p>
+                            @if (result.MissingIngredients.Count == 0)
+                            {
+                                <p class="text-success mb-3">Все ингредиенты есть!</p>
+                            }
+                            else
+                            {
+                                <p class="mb-1 fw-semibold">Не хватает:</p>
+                                <p class="text-muted mb-3">@string.Join(", ", result.MissingIngredients.Select(x => x.Name))</p>
+                            }
+                            <a class="btn btn-outline-primary mt-auto" asp-page="/Recipes/Details" asp-route-id="@result.Recipe.Id">Открыть рецепт</a>
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+    }
+}

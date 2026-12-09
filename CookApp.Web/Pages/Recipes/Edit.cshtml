@@ -1,0 +1,89 @@
+@page "{id:int}"
+@model CookApp.Web.Pages.Recipes.EditModel
+@{ ViewData["Title"] = "Редактирование рецепта"; }
+
+<h1 class="mb-4">Редактирование рецепта</h1>
+<form method="post" class="recipe-form">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+    <section class="card mb-4"><div class="card-body">
+        <h2 class="h5">Основная информация</h2>
+        <div class="mb-3"><label asp-for="Input.Name" class="form-label">Название</label><input asp-for="Input.Name" class="form-control" /><span asp-validation-for="Input.Name" class="text-danger"></span></div>
+        <div class="row">
+            <div class="col-md-4 mb-3"><label asp-for="Input.TimeMinutes" class="form-label">Время приготовления, минут</label><input asp-for="Input.TimeMinutes" class="form-control" type="number" min="1" max="1440" /><span asp-validation-for="Input.TimeMinutes" class="text-danger"></span></div>
+            <div class="col-md-4 mb-3"><label asp-for="Input.Course" class="form-label">Категория / приём пищи</label><input asp-for="Input.Course" class="form-control" placeholder="Например, Завтрак" /><span asp-validation-for="Input.Course" class="text-danger"></span></div>
+            <div class="col-md-4 mb-3"><label asp-for="Input.Type" class="form-label">Тип блюда</label><input asp-for="Input.Type" class="form-control" placeholder="Например, Суп" /><span asp-validation-for="Input.Type" class="text-danger"></span></div>
+        </div>
+        <div class="form-check"><input asp-for="Input.Iterative" class="form-check-input" /><label asp-for="Input.Iterative" class="form-check-label">Рецепт можно масштабировать по количеству порций</label></div>
+        <div class="mt-3"><label asp-for="Input.Description" class="form-label">Описание</label><textarea asp-for="Input.Description" class="form-control" rows="3"></textarea><span asp-validation-for="Input.Description" class="text-danger"></span></div>
+    </div></section>
+
+    <section class="card mb-4"><div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h5 mb-0">Ингредиенты</h2><button type="button" class="btn btn-sm btn-outline-primary" id="add-ingredient">Добавить ингредиент</button></div>
+        <div id="ingredient-rows">
+        @for (var i = 0; i < Model.Input.Ingredients.Count; i++)
+        {
+            <div class="row g-2 align-items-end mb-2 ingredient-row">
+                <div class="col-md-5"><label class="form-label">Продукт</label><select name="Input.Ingredients[@i].IngredientId" class="form-select"><option value="0">Выберите продукт</option>@foreach (var ingredient in Model.Ingredients) { <option value="@ingredient.Id" selected="@(ingredient.Id == Model.Input.Ingredients[i].IngredientId)">@ingredient.Name</option> }</select></div>
+                <div class="col-md-2"><label class="form-label">Количество</label><input name="Input.Ingredients[@i].Amount" value="@Model.Input.Ingredients[i].Amount.ToString(System.Globalization.CultureInfo.InvariantCulture)" type="number" min="0.001" step="0.001" class="form-control" /></div>
+                <div class="col-md-3"><label class="form-label">Единица</label><input name="Input.Ingredients[@i].Unit" value="@Model.Input.Ingredients[i].Unit" class="form-control" placeholder="г, мл, шт." /></div>
+                <div class="col-md-2"><button type="button" class="btn btn-outline-danger w-100 remove-row">Убрать</button></div>
+            </div>
+        }
+        </div><span class="text-danger">@Html.ValidationMessage("Input.Ingredients")</span>
+    </div></section>
+
+    <section class="card mb-4"><div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h5 mb-0">Шаги приготовления</h2><button type="button" class="btn btn-sm btn-outline-primary" id="add-step">Добавить шаг</button></div>
+        <div id="step-rows">
+        @for (var i = 0; i < Model.Input.Steps.Count; i++)
+        {
+            <div class="row g-2 align-items-end mb-2 step-row">
+                <div class="col-md-8"><label class="form-label">Описание шага</label><textarea name="Input.Steps[@i].Text" class="form-control" rows="2">@Model.Input.Steps[i].Text</textarea></div>
+                <div class="col-md-2"><label class="form-label">Таймер, мин.</label><input name="Input.Steps[@i].TimerMinutes" value="@Model.Input.Steps[i].TimerMinutes" type="number" min="1" max="1440" class="form-control" /></div>
+                <div class="col-md-2"><button type="button" class="btn btn-outline-danger w-100 remove-row">Убрать</button></div>
+            </div>
+        }
+        </div><span class="text-danger">@Html.ValidationMessage("Input.Steps")</span>
+    </div></section>
+
+    <section class="card mb-4"><div class="card-body">
+        <h2 class="h5">Дополнительные материалы</h2>
+        <div class="mb-3"><label asp-for="Input.Photos" class="form-label">Ссылки на фотографии</label><textarea asp-for="Input.Photos" class="form-control" rows="2" placeholder="Одна ссылка http/https на строку"></textarea><div class="form-text">Необязательно. Каждая ссылка — с новой строки.</div></div>
+        <div><label asp-for="Input.Links" class="form-label">Полезные ссылки</label><textarea asp-for="Input.Links" class="form-control" rows="2" placeholder="Одна ссылка http/https на строку"></textarea></div>
+    </div></section>
+    <div class="d-flex gap-2"><button type="submit" class="btn btn-primary">Сохранить изменения</button><a class="btn btn-outline-secondary" asp-page="/Index">К списку рецептов</a></div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+    (() => {
+        const ingredientRows = document.getElementById('ingredient-rows');
+        const stepRows = document.getElementById('step-rows');
+        function renumber(container, selector, prefix) {
+            container.querySelectorAll(selector).forEach((row, index) => row.querySelectorAll('[name]').forEach(input => {
+                const suffix = input.name.substring(input.name.indexOf('].') + 2);
+                input.name = `Input.${prefix}[${index}].${suffix}`;
+            }));
+        }
+        document.getElementById('add-ingredient').addEventListener('click', () => {
+            const index = ingredientRows.querySelectorAll('.ingredient-row').length;
+            const row = document.createElement('div'); row.className = 'row g-2 align-items-end mb-2 ingredient-row';
+            row.innerHTML = `<div class="col-md-5"><label class="form-label">Продукт</label><select name="Input.Ingredients[${index}].IngredientId" class="form-select">${document.querySelector('.ingredient-row select').innerHTML}</select></div><div class="col-md-2"><label class="form-label">Количество</label><input name="Input.Ingredients[${index}].Amount" type="number" min="0.001" step="0.001" class="form-control"></div><div class="col-md-3"><label class="form-label">Единица</label><input name="Input.Ingredients[${index}].Unit" value="г" class="form-control"></div><div class="col-md-2"><button type="button" class="btn btn-outline-danger w-100 remove-row">Убрать</button></div>`;
+            ingredientRows.appendChild(row);
+        });
+        document.getElementById('add-step').addEventListener('click', () => {
+            const index = stepRows.querySelectorAll('.step-row').length;
+            const row = document.createElement('div'); row.className = 'row g-2 align-items-end mb-2 step-row';
+            row.innerHTML = `<div class="col-md-8"><label class="form-label">Описание шага</label><textarea name="Input.Steps[${index}].Text" class="form-control" rows="2"></textarea></div><div class="col-md-2"><label class="form-label">Таймер, мин.</label><input name="Input.Steps[${index}].TimerMinutes" type="number" min="1" max="1440" class="form-control"></div><div class="col-md-2"><button type="button" class="btn btn-outline-danger w-100 remove-row">Убрать</button></div>`;
+            stepRows.appendChild(row);
+        });
+        document.addEventListener('click', event => {
+            if (!event.target.classList.contains('remove-row')) return;
+            const row = event.target.closest('.ingredient-row, .step-row'); const parent = row.parentElement;
+            if (parent.children.length > 1) row.remove();
+            const isIngredient = parent === ingredientRows; renumber(parent, isIngredient ? '.ingredient-row' : '.step-row', isIngredient ? 'Ingredients' : 'Steps');
+        });
+    })();
+    </script>
+}
