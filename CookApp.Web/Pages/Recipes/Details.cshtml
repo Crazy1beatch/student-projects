@@ -1,0 +1,99 @@
+@page "{id:int}"
+@model CookApp.Web.Pages.Recipes.DetailsModel
+@{
+    ViewData["Title"] = Model.Recipe.Name;
+}
+
+<nav aria-label="Навигация" class="mb-3">
+    <a asp-page="/Index">← К списку рецептов</a>
+</nav>
+
+@if (TempData["SuccessMessage"] is string successMessage)
+{
+    <div class="alert alert-success" role="status">@successMessage</div>
+}
+
+<header class="mb-4">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+        <h1>@Model.Recipe.Name</h1>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-primary" asp-page="/Recipes/Edit" asp-route-id="@Model.Recipe.Id">Редактировать</a>
+            <a class="btn btn-outline-danger" asp-page="/Recipes/Delete" asp-route-id="@Model.Recipe.Id">Удалить</a>
+        </div>
+    </div>
+    <div class="text-muted">
+        <span class="me-3">@Model.Recipe.Course</span>
+        <span class="me-3">@Model.Recipe.Type</span>
+        <span>⏱ @Model.Recipe.TimeMinutes мин.</span>
+    </div>
+</header>
+
+@if (Model.Recipe.Data is not null && !string.IsNullOrWhiteSpace(Model.Recipe.Data.Text.Value))
+{
+    <section class="mb-4">
+        <h2 class="h4">Описание</h2>
+        <p class="recipe-full-text">@Model.Recipe.Data.Text.Value</p>
+    </section>
+}
+
+<section class="mb-4">
+    <h2 class="h4">Ингредиенты</h2>
+    <ul class="list-group">
+        @foreach (var item in Model.Recipe.RecipeIngredients)
+        {
+            <li class="list-group-item d-flex justify-content-between">
+                <span>@(Model.IngredientNames.TryGetValue(item.IngredientId, out var name) ? name : $"Ингредиент #{item.IngredientId}")</span>
+                <strong>@item.Amount.ToString("0.##") @item.Unit</strong>
+            </li>
+        }
+    </ul>
+</section>
+
+@if (Model.Recipe.Data is not null)
+{
+    <section class="mb-4">
+        <h2 class="h4">Приготовление</h2>
+        <ol class="list-group list-group-numbered">
+            @foreach (var step in Model.Recipe.Data.Steps.OrderBy(x => x.StepNumber))
+            {
+                <li class="list-group-item">
+                    <div>@step.Text</div>
+                    @if (step.Timer is not null)
+                    {
+                        <small class="text-muted">Таймер: @step.Timer.Duration.TotalMinutes.ToString("0.##") мин.</small>
+                    }
+                </li>
+            }
+        </ol>
+    </section>
+
+    @if (Model.Recipe.Data.Photos.Count > 0)
+    {
+        <section class="mb-4">
+            <h2 class="h4">Фотографии</h2>
+            <div class="row g-3">
+                @foreach (var photo in Model.Recipe.Data.Photos)
+                {
+                    <div class="col-6 col-md-4">
+                        <a href="@photo.Url" target="_blank" rel="noopener noreferrer">
+                            <img class="img-fluid rounded" src="@photo.Url" alt="Фото рецепта" loading="lazy" />
+                        </a>
+                    </div>
+                }
+            </div>
+        </section>
+    }
+
+    @if (Model.Recipe.Data.Links.Count > 0)
+    {
+        <section class="mb-4">
+            <h2 class="h4">Полезные ссылки</h2>
+            <ul>
+                @foreach (var link in Model.Recipe.Data.Links)
+                {
+                    <li><a href="@link.Url" target="_blank" rel="noopener noreferrer">@link.Url</a></li>
+                }
+            </ul>
+        </section>
+    }
+}
